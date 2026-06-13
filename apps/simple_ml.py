@@ -33,7 +33,17 @@ def parse_mnist(image_filename, label_filename):
                 for MNIST will contain the values 0-9.
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    with gzip.open(image_filename) as f:
+        magic, num, rows, cols = struct.unpack(">IIII", f.read(16))
+        X = np.frombuffer(f.read(), dtype=np.uint8).astype(np.float32)
+        X = X.reshape((num, rows * cols))
+        X /= 255.0
+
+    with gzip.open(label_filename) as f:
+        magic, num = struct.unpack(">II", f.read(8))
+        y = np.frombuffer(f.read(), dtype=np.uint8).astype(np.int8)
+
+    return X, y
     ### END YOUR SOLUTION
 
 
@@ -54,7 +64,9 @@ def softmax_loss(Z, y_one_hot):
         Average softmax loss over the sample. (ndl.Tensor[np.float32])
     """
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    Z = ndl.ops.exp(Z)
+    Z = Z / ndl.ops.broadcast_to(ndl.ops.reshape(ndl.ops.summation(Z,axes=(1,)),(Z.shape[0],1)),Z.shape)
+    return ndl.ops.summation(- ndl.ops.log(Z) * y_one_hot) / Z.shape[0]
     ### END YOUR SOLUTION
 
 
@@ -83,7 +95,26 @@ def nn_epoch(X, y, W1, W2, lr=0.1, batch=100):
     """
 
     ### BEGIN YOUR SOLUTION
-    raise NotImplementedError()
+    for i in range(0,X.shape[0],batch):
+        X_batch = X[i:i+batch]
+        X_batch = ndl.Tensor(X_batch,dtype="float32")
+        y_batch = np.zeros((batch,W2.shape[1]))
+        y_batch[np.arange(batch),y[i:i+batch]] = 1
+        y_batch = ndl.Tensor(y_batch,dtype="float32")
+        
+        Z1 = ndl.ops.matmul(X_batch,W1)
+        a1 = ndl.ops.relu(Z1)
+        Z2 = ndl.ops.matmul(a1,W2)
+        
+        
+       
+        # Z2 = ndl.ops.exp(Z2)
+        # Z2 = Z2 / ndl.ops.broadcaset_to(ndl.ops.reshape(ndl.ops.summation(Z2,axes=(1,)),(Z2.shape[0],1)),Z2.shape)
+        loss = softmax_loss(Z2,y_batch)
+        loss.backward()
+        W1 = ndl.Tensor(W1.numpy() - lr * W1.grad.numpy(),dtype="float32")
+        W2 = ndl.Tensor(W2.numpy() - lr * W2.grad.numpy(),dtype="float32")
+    return W1,W2
     ### END YOUR SOLUTION
 
 
